@@ -1,0 +1,54 @@
+name: Build BlueWake Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: 'Enlace directo a GZLE01.iso'
+        required: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configurar Python y Java 17
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Descargar ISO del juego
+        shell: pwsh
+        run: |
+          curl.exe -L "${{ github.event.inputs.iso_url }}" -o GZLE01.iso
+
+      - name: Instalar Android NDK r27 y SDK
+        uses: android-actions/setup-android@v3
+      - name: Instalar componentes NDK y Build-Tools
+        shell: pwsh
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+
+      - name: Compilar APK de BlueWake
+        shell: pwsh
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}\ndk\27.2.12479018
+        run: |
+          python scripts/android/build.py GZLE01.iso
+
+      - name: Guardar APK resultante
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlueWake-Android-APK
+          path: |
+            build/**/*.apk
+            out/**/*.apk
+            

@@ -1,0 +1,33 @@
+name: Build BlueWake Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: 'Enlace directo a GZLE01.iso'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Descargar ISO desde Archive.org
+        run: |
+          curl -L "${{ github.event.inputs.iso_url }}" -o GZLE01.iso
+          ls -lh GZLE01.iso
+
+      - name: Compilar APK con el contenedor oficial de BlueWake
+        run: |
+          python3 scripts/android/build.py GZLE01.iso --out build/android --ci-container
+
+      - name: Subir APK compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlueWake-Android-APK
+          path: build/android/*.apk
+          

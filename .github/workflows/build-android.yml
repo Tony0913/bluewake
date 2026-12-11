@@ -25,30 +25,31 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Descargar ISO del juego
-        shell: pwsh
-        run: |
-          curl.exe -L "${{ github.event.inputs.iso_url }}" -o GZLE01.iso
-
-      - name: Instalar Android NDK r27 y SDK
+      - name: Configurar Android SDK y NDK
         uses: android-actions/setup-android@v3
-      - name: Instalar componentes NDK y Build-Tools
-        shell: pwsh
-        run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
 
-      - name: Compilar APK de BlueWake
-        shell: pwsh
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}\ndk\27.2.12479018
+      - name: Descargar ISO y preparar assets
         run: |
-          python scripts/android/build.py GZLE01.iso
+          Invoke-WebRequest -Uri "${{ github.event.inputs.iso_url }}" -OutFile "GZLE01.iso"
+          python -m pip install --upgrade pip
+          if (Test-Path "requirements.txt") { pip install -r requirements.txt }
 
-      - name: Guardar APK resultante
+      - name: Compilar proyecto y APK
+        run: |
+          if (Test-Path "android/gradlew.bat") {
+            cd android
+            .\gradlew.bat assembleRelease
+          } elseif (Test-Path "gradlew.bat") {
+            .\gradlew.bat assembleRelease
+          } else {
+            Get-ChildItem -Recurse -Filter "gradlew*"
+            exit 1
+          }
+
+      - name: Subir APK compilado
         uses: actions/upload-artifact@v4
         with:
           name: BlueWake-Android-APK
-          path: |
-            build/**/*.apk
-            out/**/*.apk
+          path: "**/*.apk"
+          
             

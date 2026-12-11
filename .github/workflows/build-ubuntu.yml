@@ -11,14 +11,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Clonar repositorio
+      - name: Clonar ultima version oficial de BlueWake
         uses: actions/checkout@v4
         with:
+          repository: chrissotraidis/bluewake
           submodules: recursive
 
-      - name: Descargar ISO desde Archive.org
+      - name: Descargar ISO rapido con aria2
         run: |
-          curl -L "${{ github.event.inputs.iso_url }}" -o GZLE01.iso
+          sudo apt-get update && sudo apt-get install -y aria2
+          aria2c -x 16 -s 16 -k 1M "${{ github.event.inputs.iso_url }}" -o GZLE01.iso
           ls -lh GZLE01.iso
 
       - name: Compilar APK con el contenedor oficial de BlueWake
